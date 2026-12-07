@@ -155,6 +155,11 @@ limits and approval rules there if children have accounts here.
 - **Pair a TV or console**: on the device open `https://dose.local/pair` — it
   shows a QR code. Scan it with a signed-in phone and approve. Manage every
   signed-in device under Profile → Devices.
+- **Android TV app**: it does not accept the proxy's local certificate, so it
+  connects over plain HTTP. Set `DOSE_PORT=3000` in `.env`, run
+  `docker compose up -d`, and enter `http://192.168.x.x:3000` (the Docker
+  host's address) on the TV. That traffic is not encrypted: use it only on a
+  network you trust, and never forward port 3000 to the internet.
 
 ## Updating
 

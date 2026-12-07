@@ -124,8 +124,13 @@ const artworkBody = z.object({ posterPath: tmdbImagePath.nullable().optional(), 
 const tmdbSearchQuery = z.object({ type: z.enum(['movie', 'series']), q: z.string().trim().max(128).default('') });
 const tmdbMatchBody = z.object({ tmdbId: z.number().int().positive() });
 
-function setSession(reply: FastifyReply, token: string, production: boolean) {
-  reply.setCookie(SESSION_COOKIE, token, { path: '/', httpOnly: true, sameSite: 'lax', secure: production, maxAge: SESSION_TTL_MS / 1000 });
+/** Secure only when the client really connected over HTTPS: clients drop a Secure
+ * cookie on plain HTTP, which is how the TV app reaches the server on a LAN. The
+ * forwarded header is read even without TRUST_PROXY, since a forged value can
+ * only make the sender's own cookie stricter. */
+function setSession(request: FastifyRequest, reply: FastifyReply, token: string, production: boolean) {
+  const https = request.protocol === 'https' || request.headers['x-forwarded-proto'] === 'https';
+  reply.setCookie(SESSION_COOKIE, token, { path: '/', httpOnly: true, sameSite: 'lax', secure: production && https, maxAge: SESSION_TTL_MS / 1000 });
 }
 
 async function requireUser(request: FastifyRequest, reply: FastifyReply, service: AuthService) {
@@ -161,7 +166,7 @@ export async function registerApiRoutes(app: FastifyInstance, service: AuthServi
   app.post('/api/v1/setup', async (request, reply) => {
     const parsed = credentials.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'Username is required and password must be at least 10 characters' });
-    try { const result = await service.setup(parsed.data.username, parsed.data.password); setSession(reply, result.token, production); return reply.status(201).send({ user: result.user }); }
+    try { const result = await service.setup(parsed.data.username, parsed.data.password); setSession(request, reply, result.token, production); return reply.status(201).send({ user: result.user }); }
     catch (error) { if (error instanceof Error && error.message === 'SETUP_COMPLETE') return reply.status(409).send({ error: 'Setup already completed' }); throw error; }
   });
   const loginThrottle = new LoginThrottle();
@@ -180,7 +185,7 @@ export async function registerApiRoutes(app: FastifyInstance, service: AuthServi
       return reply.status(401).send({ error: 'Invalid credentials' });
     }
     loginThrottle.recordSuccess(parsed.data.username);
-    setSession(reply, result.token, production); return { user: result.user };
+    setSession(request, reply, result.token, production); return { user: result.user };
   });
   app.post('/api/v1/auth/logout', async (request, reply) => { await service.logout(request.cookies[SESSION_COOKIE]); reply.clearCookie(SESSION_COOKIE, { path: '/' }); return reply.status(204).send(); });
   app.get('/api/v1/auth/me', async (request, reply) => { const user = await requireUser(request, reply, service); if (user) return { user }; });
@@ -205,7 +210,7 @@ export async function registerApiRoutes(app: FastifyInstance, service: AuthServi
     try {
       const result = await deviceAuth.poll(body.data.deviceCode);
       if (result.status !== 'approved') return { status: result.status };
-      setSession(reply, result.token, production);
+      setSession(request, reply, result.token, production);
       const user = await service.authenticate(result.token);
       return { status: 'approved', user };
     } catch (error) { return deviceAuthError(error, reply); }

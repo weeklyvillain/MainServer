@@ -291,6 +291,27 @@ describe('API authorization', () => {
     await app.close();
   });
 
+  it.each([
+    ['plain HTTP', {}, false],
+    ['an HTTPS proxy', { 'x-forwarded-proto': 'https' }, true],
+  ])('sets a session cookie the client will send back over %s', async (_name, headers, secure) => {
+    const user = { id: 'user-id', username: 'admin', role: 'admin' };
+    const signIn = vi.fn(async () => ({ token: 'session-token', user }));
+    const deviceAuth = { poll: vi.fn(async () => ({ status: 'approved', token: 'session-token' })) } as unknown as DeviceAuthService;
+    const app = Fastify(); await app.register(cookie);
+    const args: Parameters<typeof registerApiRoutes> = [app, service({ setup: signIn, login: signIn, authenticate: vi.fn(async () => user) }), true];
+    args[20] = deviceAuth;
+    await registerApiRoutes(...args);
+    const credentials = { username: 'admin', password: 'long-enough-password' };
+    for (const [url, payload] of [['/api/v1/setup', credentials], ['/api/v1/auth/login', credentials], ['/api/v1/auth/device/poll', { deviceCode: 'secret-device-code' }]] as const) {
+      const response = await app.inject({ method: 'POST', url, headers, payload });
+      const [session] = response.cookies;
+      expect(session).toMatchObject({ name: 'dose_session', value: 'session-token', httpOnly: true });
+      expect(session?.secure ?? false).toBe(secure);
+    }
+    await app.close();
+  });
+
   it('logs out and expires the cookie', async () => {
     const logout = vi.fn(async () => undefined); const app = await appWith(service({ logout }));
     const response = await app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: { cookie: 'dose_session=secret' } });

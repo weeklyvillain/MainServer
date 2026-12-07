@@ -11,7 +11,9 @@ to the internet — not a nation state.
 usernames verify against a dummy hash, so response timing does not reveal which
 accounts exist. Session tokens are 32 random bytes and only their SHA-256 is
 stored — a stolen database does not yield usable sessions. Cookies are
-`httpOnly`, `SameSite=Lax`, and `Secure` in production; `SameSite=Lax` also
+`httpOnly`, `SameSite=Lax`, and `Secure` when the client connects over HTTPS
+(plain HTTP on a LAN, as the TV app uses, gets a cookie without it, so anyone
+who can read that traffic can read the session). `SameSite=Lax` also
 blocks cross-site POSTs from carrying the cookie, which is what CSRF needs.
 Disabling an account or changing its password revokes its sessions.
 
