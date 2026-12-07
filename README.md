@@ -7,7 +7,7 @@ catalog data and separate viewing state for each family user.
 ## Install
 
 Two files in a folder, no clone. The server image is pulled from
-`ghcr.io/doselibrary/dose`. The full walkthrough, from an empty machine to a
+`ghcr.io/weeklyvillain/dose`. The full walkthrough, from an empty machine to a
 household watching, downloading to phones, and pairing TVs, is in
 **[docs/INSTALL.md](docs/INSTALL.md)**.
 
@@ -48,7 +48,7 @@ services:
     # Published by .github/workflows/docker.yml on every push to v2. Pin a
     # release with DOSE_VERSION=1.2.3 in .env; build from source instead with
     # compose.build.yaml.
-    image: ghcr.io/doselibrary/dose:${DOSE_VERSION:-latest}
+    image: ghcr.io/weeklyvillain/dose:${DOSE_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       postgres:

@@ -6,4 +6,4 @@
 services:
   dose:
     build: .
-    image: ghcr.io/doselibrary/dose:local
+    image: ghcr.io/weeklyvillain/dose:local

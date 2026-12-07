@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE: ghcr.io/doselibrary/dose
+  IMAGE: ghcr.io/weeklyvillain/dose
 
 jobs:
   build:

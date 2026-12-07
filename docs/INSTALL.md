@@ -59,7 +59,7 @@ docker compose up -d
 ```
 
 The server image is pulled from GitHub Container Registry
-(`ghcr.io/doselibrary/dose`), so nothing is compiled on this machine. Then
+(`ghcr.io/weeklyvillain/dose`), so nothing is compiled on this machine. Then
 open **https://dose.local**.
 
 To run the code in this checkout instead of the published image, build it
@@ -159,13 +159,13 @@ limits and approval rules there if children have accounts here.
 ## Updating
 
 ```sh
-git pull
 docker compose pull
 docker compose up -d
 ```
 
-`git pull` refreshes the compose file and proxy config; `docker compose pull`
-fetches the newest image. Set `DOSE_VERSION` in `.env` to stay on a release
+`docker compose pull` fetches the newest image. If a release changes
+`compose.yaml`, copy the new one from the README (or `git pull` in a
+checkout). Set `DOSE_VERSION` in `.env` to stay on a release
 instead of following `latest`. Database migrations run automatically on start.
 
 ## Backup
